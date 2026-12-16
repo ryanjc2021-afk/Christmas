@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Merry Christmas</title>
+<meta name="claude:search" content="An animated Christmas tree with twinkling lights and falling snow. Tap the lights to change their colors and tap the star to release golden sparks. Also known as a Christmas tree animation or a holiday greeting card.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --sky-top:#0b1d2e; --sky-bot:#1d4256; --snow:#f4f8fb; --pine:#1f6b4a; --pine-dark:#14513a;
+  --trunk:#6b4328; --gold:#ffd25a; --text:#eaf3f7;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:linear-gradient(var(--sky-top),var(--sky-bot));
+  color:var(--text);
+  font-family:Georgia,"Times New Roman",serif;
+  overflow:hidden;
+}
+canvas#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+h1{margin:0;font-size:clamp(22px,5vw,36px);font-weight:600;letter-spacing:.08em}
+p.hint{margin:0;font-size:14px;opacity:.75}
+svg{width:min(78vw,420px);height:auto;max-height:68vh;overflow:visible}
+.bulb{cursor:pointer;transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}
+#star{cursor:pointer;transform-box:fill-box;transform-origin:center;animation:glow 3s ease-in-out infinite}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 6px #ffd25a)}50%{filter:drop-shadow(0 0 18px #fff3b0)}}
+@media (prefers-reduced-motion:reduce){.bulb,#star{animation:none}}
+.snowdrift{position:fixed;left:0;right:0;bottom:0;height:9vh;background:var(--snow);border-radius:50% 50% 0 0/100% 100% 0 0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <h1>Merry Christmas &amp; Happy New Year</h1>
+  <svg id="tree" viewBox="0 0 300 380" role="img" aria-label="A twinkling Christmas tree">
+    <rect x="132" y="310" width="36" height="46" rx="3" fill="var(--trunk)"/>
+    <polygon points="150,150 50,275 250,275" fill="var(--pine-dark)"/>
+    <polygon points="150,95 62,210 238,210" fill="var(--pine)"/>
+    <polygon points="150,45 80,150 220,150" fill="#2a8a5e"/>
+    <polygon points="150,60 112,64 150,40 188,64" fill="none"/>
+    <polygon id="star" points="150,12 156,30 175,30 160,41 166,59 150,48 134,59 140,41 125,30 144,30" fill="var(--gold)"/>
+    <g id="lights"></g>
+  </svg>
+  <p class="hint">Tap the lights to change their colors. Tap the star for sparks.</p>
+</main>
+<div class="snowdrift"></div>
+<script>
+const colors=["#ff5a5f","#ffd25a","#5ad1ff","#c77dff","#ffffff","#ff9f43"];
+const spots=[[150,75],[130,100],[172,108],[112,128],[150,132],[190,130],[95,165],[128,170],[170,176],[208,168],
+[78,205],[112,212],[150,210],[190,214],[225,205],[70,245],[108,252],[148,246],[190,252],[232,246]];
+const g=document.getElementById("lights");
+const NS="http://www.w3.org/2000/svg";
+spots.forEach(([x,y],i)=>{
+  const c=document.createElementNS(NS,"circle");
+  c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",6);
+  c.setAttribute("fill",colors[i%colors.length]);
+  c.setAttribute("class","bulb");
+  c.style.animationDelay=(i*0.23%2.4)+"s";
+  c.dataset.i=i%colors.length;
+  c.addEventListener("click",()=>{
+    c.dataset.i=(+c.dataset.i+1)%colors.length;
+    c.setAttribute("fill",colors[c.dataset.i]);
+  });
+  g.appendChild(c);
+});
+
+const cv=document.getElementById("snow"),ctx=cv.getContext("2d");
+let W,H,flakes=[],sparks=[];
+function resize(){
+  const d=window.devicePixelRatio||1;
+  W=cv.width=innerWidth*d;H=cv.height=innerHeight*d;ctx.setTransform(1,0,0,1,0,0);ctx.scale(d,d);
+  W=innerWidth;H=innerHeight;
+}
+resize();addEventListener("resize",resize);
+for(let i=0;i<110;i++)flakes.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*2.6,v:.4+Math.random()*1.1,s:Math.random()*6});
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+function frame(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="rgba(255,255,255,.85)";
+  for(const f of flakes){
+    if(!still){f.y+=f.v;f.x+=Math.sin(t/1200+f.s)*.4;}
+    if(f.y>H+5){f.y=-5;f.x=Math.random()*W}
+    ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.283);ctx.fill();
+  }
+  sparks=sparks.filter(p=>p.life>0);
+  for(const p of sparks){
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=1;
+    ctx.fillStyle="rgba(255,214,90,"+Math.max(p.life/50,0)+")";
+    ctx.beginPath();ctx.arc(p.x,p.y,2,0,6.283);ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+document.getElementById("star").addEventListener("click",e=>{
+  for(let i=0;i<40;i++){
+    const a=Math.random()*6.283,s=1+Math.random()*3;
+    sparks.push({x:e.clientX,y:e.clientY,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:50});
+  }
+});
+</script>
+</body>
+</html>
